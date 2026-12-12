@@ -1,0 +1,181 @@
+
+#include <stdio.h>
+#include <string.h>
+
+#define MAX 100
+
+typedef struct {
+    char station[50], fuel[20];
+    float price;
+} FuelRecord;
+
+FuelRecord records[MAX];
+int count = 0;
+
+void clearInput() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+int findRecord(char key[]) {
+    int i;
+    for (i = 0; i < count; i++)
+        if (strcmp(records[i].station, key) == 0)
+            return i;
+    return -1;
+}
+
+void addRecord() {
+    if (count == MAX) {
+        printf("\nStorage is full.\n");
+        return;
+    }
+
+    printf("\nStation name: ");
+    fgets(records[count].station, 50, stdin);
+    records[count].station[strcspn(records[count].station, "\n")] = 0;
+
+    printf("Fuel type (Gasoline/Diesel): ");
+    fgets(records[count].fuel, 20, stdin);
+    records[count].fuel[strcspn(records[count].fuel, "\n")] = 0;
+
+    printf("Price per liter: ");
+    if (scanf("%f", &records[count].price) != 1 || records[count].price <= 0) {
+        printf("Invalid price. Record was not added.\n");
+        clearInput();
+        return;
+    }
+
+    clearInput();
+    count++;
+    printf("\nRecord added successfully!\n");
+}
+
+void displayRecords() {
+    int i;
+
+    if (count == 0) {
+        printf("\nNo records available.\n");
+        return;
+    }
+
+    printf("\n========== FUEL PRICE RECORDS ==========\n");
+
+    for (i = 0; i < count; i++) {
+        printf("\nRecord #%d\n", i + 1);
+        printf("Station: %s\n", records[i].station);
+        printf("Fuel: %s\n", records[i].fuel);
+        printf("Price per liter: PHP %.2f\n", records[i].price);
+    }
+}
+
+void searchRecord() {
+    char key[50];
+    int i;
+
+    printf("\nEnter station name to search: ");
+    fgets(key, 50, stdin);
+    key[strcspn(key, "\n")] = 0;
+
+    i = findRecord(key);
+
+    if (i == -1)
+        printf("\nRecord not found.\n");
+    else {
+        printf("\nRecord found!\n");
+        printf("Station: %s\n", records[i].station);
+        printf("Fuel: %s\n", records[i].fuel);
+        printf("Price: PHP %.2f\n", records[i].price);
+    }
+}
+
+void updateRecord() {
+    char key[50];
+    float price;
+    int i;
+
+    printf("\nEnter station name to update: ");
+    fgets(key, 50, stdin);
+    key[strcspn(key, "\n")] = 0;
+
+    i = findRecord(key);
+
+    if (i == -1) {
+        printf("\nRecord not found.\n");
+        return;
+    }
+
+    printf("Current price: PHP %.2f\n", records[i].price);
+    printf("Enter new price: ");
+
+    if (scanf("%f", &price) != 1 || price <= 0) {
+        printf("Invalid price.\n");
+        clearInput();
+        return;
+    }
+
+    clearInput();
+    records[i].price = price;
+    printf("\nPrice updated successfully!\n");
+}
+
+void deleteRecord() {
+    char key[50];
+    int i, j;
+
+    printf("\nEnter station name to delete: ");
+    fgets(key, 50, stdin);
+    key[strcspn(key, "\n")] = 0;
+
+    i = findRecord(key);
+
+    if (i == -1) {
+        printf("\nRecord not found.\n");
+        return;
+    }
+
+    for (j = i; j < count - 1; j++)
+        records[j] = records[j + 1];
+
+    count--;
+    printf("\nRecord deleted successfully!\n");
+}
+
+int main() {
+    int choice;
+
+    do {
+        printf("\n====================================\n");
+        printf("       FUEL PRICE MONITORING\n");
+        printf("====================================\n");
+        printf("[1] Add Fuel Record\n");
+        printf("[2] Display All Records\n");
+        printf("[3] Search Fuel Record\n");
+        printf("[4] Update Fuel Price\n");
+        printf("[5] Delete Fuel Record\n");
+        printf("[6] Exit\n");
+        printf("====================================\n");
+        printf("Enter your choice: ");
+
+        if (scanf("%d", &choice) != 1) {
+            printf("\nInvalid input. Enter a number.\n");
+            clearInput();
+            continue;
+        }
+
+        clearInput();
+
+        switch (choice) {
+            case 1: addRecord(); break;
+            case 2: displayRecords(); break;
+            case 3: searchRecord(); break;
+            case 4: updateRecord(); break;
+            case 5: deleteRecord(); break;
+            case 6: printf("\nThank you for using the system!\n"); break;
+            default: printf("\nInvalid choice. Try again.\n");
+        }
+
+    } while (choice != 6);
+
+    return 0;
+}
