@@ -1,0 +1,185 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+#define MAX 100
+#define NAME_LEN 50
+#define TYPE_LEN 20
+
+char station[MAX][NAME_LEN];
+char fuel[MAX][TYPE_LEN];
+float price[MAX];
+int count = 0;
+
+void clearInput(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF) {}
+}
+
+void addRecord(void) {
+    if (count >= MAX) {
+        printf("Storage is full.\n");
+        return;
+    }
+    printf("Station name: ");
+    fgets(station[count], NAME_LEN, stdin);
+    station[count][strcspn(station[count], "\n")] = '\0';
+
+    printf("Fuel type (Gasoline/Diesel): ");
+    fgets(fuel[count], TYPE_LEN, stdin);
+    fuel[count][strcspn(fuel[count], "\n")] = '\0';
+
+    printf("Price per liter: ");
+    if (scanf("%f", &price[count]) != 1 || price[count] <= 0) {
+        printf("Invalid price. Record was not added.\n");
+        clearInput();
+        return;
+    }
+    clearInput();
+    count++;
+    printf("Record added successfully.\n");
+}
+
+void displayRecords(void) {
+    int i;
+    if (count == 0) {
+        printf("No records available.\n");
+        return;
+    }
+    printf("\n%-5s %-25s %-15s %s\n", "No.", "Station", "Fuel", "Price/L");
+    for (i = 0; i < count; i++) {
+        printf("%-5d %-25s %-15s %.2f\n", i + 1, station[i], fuel[i], price[i]);
+    }
+}
+
+int findRecord(const char key[]) {
+    int i;
+    for (i = 0; i < count; i++) {
+        if (strcmp(station[i], key) == 0) return i;
+    }
+    return -1;
+}
+
+void searchRecord(void) {
+    char key[NAME_LEN];
+    int index;
+    printf("Enter exact station name: ");
+    fgets(key, NAME_LEN, stdin);
+    key[strcspn(key, "\n")] = '\0';
+    index = findRecord(key);
+    if (index == -1) printf("Record not found.\n");
+    else printf("%s | %s | %.2f per liter\n", station[index], fuel[index], price[index]);
+}
+
+void updateRecord(void) {
+    char key[NAME_LEN];
+    int index;
+    printf("Station name to update: ");
+    fgets(key, NAME_LEN, stdin);
+    key[strcspn(key, "\n")] = '\0';
+    index = findRecord(key);
+    if (index == -1) {
+        printf("Record not found.\n");
+        return;
+    }
+    printf("New fuel type: ");
+    fgets(fuel[index], TYPE_LEN, stdin);
+    fuel[index][strcspn(fuel[index], "\n")] = '\0';
+    printf("New price per liter: ");
+    if (scanf("%f", &price[index]) != 1 || price[index] <= 0) {
+        printf("Invalid price. Update cancelled.\n");
+        clearInput();
+        return;
+    }
+    clearInput();
+    printf("Record updated.\n");
+}
+
+void deleteRecord(void) {
+    char key[NAME_LEN];
+    int index, i;
+    printf("Station name to delete: ");
+    fgets(key, NAME_LEN, stdin);
+    key[strcspn(key, "\n")] = '\0';
+    index = findRecord(key);
+    if (index == -1) {
+        printf("Record not found.\n");
+        return;
+    }
+    for (i = index; i < count - 1; i++) {
+        strcpy(station[i], station[i + 1]);
+        strcpy(fuel[i], fuel[i + 1]);
+        price[i] = price[i + 1];
+    }
+    count--;
+    printf("Record deleted.\n");
+}
+
+void sortByPrice(void) {
+    int i, j;
+    char tempName[NAME_LEN], tempFuel[TYPE_LEN];
+    float tempPrice;
+    if (count == 0) {
+        printf("No records available to sort.\n");
+        return;
+    }
+    for (i = 0; i < count - 1; i++) {
+        for (j = 0; j < count - i - 1; j++) {
+            if (price[j] > price[j + 1]) {
+                tempPrice = price[j]; price[j] = price[j + 1]; price[j + 1] = tempPrice;
+                strcpy(tempName, station[j]); strcpy(station[j], station[j + 1]); strcpy(station[j + 1], tempName);
+                strcpy(tempFuel, fuel[j]); strcpy(fuel[j], fuel[j + 1]); strcpy(fuel[j + 1], tempFuel);
+            }
+        }
+    }
+    printf("Records sorted from lowest to highest price.\n");
+    displayRecords();
+}
+
+void showCheapest(void) {
+    int i, foundGas = 0, foundDiesel = 0;
+    float gasMin = 0, dieselMin = 0;
+    int gasIndex = -1, dieselIndex = -1;
+    for (i = 0; i < count; i++) {
+        if (strcmp(fuel[i], "Gasoline") == 0 || strcmp(fuel[i], "gasoline") == 0) {
+            if (!foundGas || price[i] < gasMin) { gasMin = price[i]; gasIndex = i; foundGas = 1; }
+        } else if (strcmp(fuel[i], "Diesel") == 0 || strcmp(fuel[i], "diesel") == 0) {
+            if (!foundDiesel || price[i] < dieselMin) { dieselMin = price[i]; dieselIndex = i; foundDiesel = 1; }
+        }
+    }
+    if (gasIndex >= 0) printf("Cheapest Gasoline: %s - %.2f/L\n", station[gasIndex], gasMin);
+    else printf("No Gasoline records.\n");
+    if (dieselIndex >= 0) printf("Cheapest Diesel: %s - %.2f/L\n", station[dieselIndex], dieselMin);
+    else printf("No Diesel records.\n");
+}
+
+int main(void) {
+    int choice;
+    do {
+        printf("\n=== FUEL PRICE MONITOR (PHASE 1) ===\n");
+        printf("1. Add record\n2. Display records\n3. Search record\n");
+        printf("4. Update record\n5. Delete record\n6. Sort by price\n");
+        printf("7. Show cheapest per fuel type\n0. Exit\nChoice: ");
+        if (scanf("%d", &choice) != 1) {
+            printf("Please enter a number.\n");
+            clearInput();
+            continue;
+        }
+        clearInput();
+        switch (choice) {
+            case 1: addRecord(); break;
+            case 2: displayRecords(); break;
+            case 3: searchRecord(); break;
+            case 4: updateRecord(); break;
+            case 5: deleteRecord(); break;
+            case 6: sortByPrice(); break;
+            case 7: showCheapest(); break;
+            case 0: printf("Exiting program.\n"); break;
+            default: printf("Invalid choice. Try again.\n"); break;
+        }
+    } while (choice != 0);
+
+    return 0;
+}
+
+v1
